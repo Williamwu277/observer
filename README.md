@@ -22,7 +22,7 @@ You can see the spreadsheet of internships as well as the entire directory [here
 4. Add the Discord webhooks `ANNOUNCEMENTS_WEBHOOK_URL` and `ERRORS_WEBHOOK_URL` to your `.env` file for notifications. You can also add `SUMMARY_WEBHOOK_URL` to post the end-of-run summary to a separate channel.
 5. To use an external Playwright Server, set `PLAYWRIGHT_SERVER_URL` in `.env`. Leave it unset to run Chromium locally.
 6. Create a virtual python environment and pip install the `requirements.txt`
-7. Run `playwright install` in the virtual environment
+7. Run `python -m playwright install chromium` in the virtual environment. Repeat this after upgrading Playwright so the downloaded browser matches the installed package.
 
 ## Operation
 
@@ -58,8 +58,8 @@ To run Chromium separately, start a matching Playwright Server on a private netw
 docker network create observer
 docker run -d --name observer-browser --network observer --init --ipc=host \
   --workdir /home/pwuser --user pwuser \
-  mcr.microsoft.com/playwright:v1.61.0-noble \
-  /bin/sh -c "npx -y playwright@1.61.0 run-server --port 3000 --host 0.0.0.0"
+  mcr.microsoft.com/playwright:v1.65.0-noble \
+  /bin/sh -c "npx -y playwright@1.65.0 run-server --port 3000 --host 0.0.0.0"
 
 docker run --rm --init --network observer \
   --env-file .env \
@@ -68,7 +68,7 @@ docker run --rm --init --network observer \
   ghcr.io/williamwu277/observer:remote
 ```
 
-The remote image requires `PLAYWRIGHT_SERVER_URL`; it contains no browser binaries. The remote server must stay on a private network and must use the same Playwright major and minor version as the client. The client is pinned to `1.61.0` in `requirements.txt`; update that pin and the server image/package together.
+The remote image requires `PLAYWRIGHT_SERVER_URL`; it contains no browser binaries. The remote server must stay on a private network and must use the same Playwright major and minor version as the client. The Python client is pinned to `1.65.1` in `requirements.txt`; the Node.js server uses `1.65.0`, the matching stable release for that package. Update the client pin and server image/package together. After upgrading, rebuild Observer's images and recreate the browser server and scraper containers so they use the updated packages and browser binaries.
 
 For local builds:
 
