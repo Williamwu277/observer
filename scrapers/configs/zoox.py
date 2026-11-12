@@ -7,7 +7,7 @@ config = SimpleScrapeConfig(
     jobs_selector='a[href*="https://jobs.lever.co/zoox/"]',
     url_selector=":scope",
     title_selector="h3",
-    more_jobs_selector='div[class*="JobSearch_controls"] button',
+    more_jobs_selector='button[aria-label="Next page"]',
     empty_portal_selector="h3:has-text('Uh oh! No luck with jobs that match your search!')"
 )
 
