@@ -1,13 +1,18 @@
+from urllib.parse import urljoin
+
 from strategies.simple_scrape import SimpleScrapeConfig, simple_scrape
 
 
 config = SimpleScrapeConfig(
     company_name="shopify",
-    base_url="https://internships.shopify.com",
-    jobs_selector="div.hero-component_text:has(a:not([href*='notification']))",
-    url_selector="a",
-    title_selector="a",
-    empty_portal_selector="strong:has-text('Sign up for notifications')"
+    # The microsite's application buttons use abbreviated titles (SWE/MLE).
+    # The careers board provides full titles for the shared internship filters.
+    base_url="https://www.shopify.com/careers",
+    jobs_selector="#find-your-quest a[data-component-name='job-row']",
+    url_selector=":scope",
+    title_selector="h3",
+    more_jobs_selector="#find-your-quest button:has-text('Load more')",
+    link_augmentation=lambda url: urljoin("https://www.shopify.com", url),
 )
 
 strategy = simple_scrape
