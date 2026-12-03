@@ -6,6 +6,8 @@ from contextlib import contextmanager
 from random import choice
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from const import USER_AGENTS, VIEWPORT
 from playwright.sync_api import Browser, Page, Playwright
 from playwright_stealth import Stealth
@@ -36,6 +38,19 @@ def start_browser(playwright: Playwright) -> Browser:
     return playwright.chromium.launch(headless=False, args=["--headless=new"])
 
 
+HTTP_RETRY_DELAY_SECONDS = 2.0
+
+
+class _FixedDelayRetry(Retry):
+    """
+    Retry policy that waits a constant delay before every retry
+    (urllib3's default backoff skips the delay on the first retry).
+    """
+
+    def get_backoff_time(self) -> float:
+        return HTTP_RETRY_DELAY_SECONDS
+
+
 class ResourceManager:
     """
     Lazily create and close resources shared across scraper integrations.
@@ -55,7 +70,19 @@ class ResourceManager:
 
     def get_http_client(self) -> requests.Session:
         if self._http_client is None:
+            # Retry failures, 429 is not retried as it is rate-limiting
+            retry = _FixedDelayRetry(
+                total=2,
+                backoff_factor=0,
+                status_forcelist=(500, 502, 503, 504),
+                allowed_methods=frozenset({"GET", "HEAD"}),
+                respect_retry_after_header=True,
+                raise_on_status=False,
+            )
+            adapter = HTTPAdapter(max_retries=retry)
             self._http_client = requests.Session()
+            self._http_client.mount("https://", adapter)
+            self._http_client.mount("http://", adapter)
         return self._http_client
 
     @contextmanager
