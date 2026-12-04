@@ -1,9 +1,12 @@
 import logging
+import os
 import traceback
 import shutil
 import imagehash
+import requests
 
 from datetime import datetime
+from dotenv import load_dotenv
 from time import sleep, perf_counter
 from random import uniform, shuffle
 from importlib import import_module
@@ -39,6 +42,26 @@ from run_summary import build_run_summary
 
 
 logger = logging.getLogger(__name__)
+
+
+def ping_healthcheck() -> None:
+    """Signal completion to the optional healthcheck endpoint."""
+    load_dotenv()
+    url = os.getenv("HEALTHCHECK_WEBHOOK_URL", "").strip()
+    if not url:
+        return
+
+    try:
+        response = requests.get(url, timeout=10, allow_redirects=False)
+    except requests.RequestException:
+        # Exception messages can include the secret ping URL.
+        logger.warning("Could not reach the healthcheck endpoint")
+        return
+
+    if 200 <= response.status_code < 300:
+        logger.info("Healthcheck ping sent")
+    else:
+        logger.warning("Healthcheck ping returned HTTP %s", response.status_code)
 
 
 def normalize_location(location: str | None) -> str:
@@ -440,6 +463,12 @@ def scrape_internships(company_queue: List[str], debug=False):
         summary_sent = send_discord_summary(summary)
         if summary_sent:
             logger.info("Run summary sent to Discord")
+
+        if any(
+            result.status in (ScrapeStatus.OPERATIONAL, ScrapeStatus.CONFIDENT)
+            for result in status_results
+        ):
+            ping_healthcheck()
 
 
 def main():
