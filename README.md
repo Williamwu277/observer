@@ -32,6 +32,12 @@ You can see the spreadsheet of internships as well as the entire directory [here
 
 Details of each run will be stored within `/logs` in case you need to debug
 
+### Healthcheck
+
+Set `HEALTHCHECK_WEBHOOK_URL` in your environment or `.env` to enable the optional success ping. For Healthchecks.io, use the check's [success ping URL](https://healthchecks.io/docs/http_api/#success-uuid) and keep it private.
+
+Observer sends one GET after Sheets reconciliation and the Discord notification attempts finish, provided at least one scraper is Operational or Confident. Debug runs and runs with no trusted scraper results skip the ping. If the request times out or returns an HTTP error, Observer logs a warning and preserves the scrape's outcome.
+
 ### Docker
 
 Published images use the same repository, `ghcr.io/williamwu277/observer`:
